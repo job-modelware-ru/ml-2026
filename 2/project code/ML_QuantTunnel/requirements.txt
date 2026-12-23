@@ -1,0 +1,30 @@
+numpy
+scipy
+deepxde
+torch
+
+# Веб-приложение (webapp/): FastAPI-бэкенд + Streamlit-фронтенд.
+fastapi
+uvicorn
+streamlit
+plotly
+requests
+
+# Фигуры, GIF и отчётные графики (scripts/7, 11-13).
+matplotlib
+
+# Проверенные версии (работает и на соседних): Python 3.10-3.12,
+# torch 2.8 (CPU достаточно), deepxde 1.15, streamlit 1.67, fastapi 0.163,
+# uvicorn 0.32, plotly 6.3, numpy 2.x, scipy 1.16, matplotlib 3.8.
+# CPU-only torch на Linux: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# DeepXDE поддерживает несколько бэкендов (TensorFlow, PyTorch, JAX, Paddle).
+# В этом проекте используется PyTorch, т.к. он не требует отдельной установки
+# TensorFlow. Перед запуском любого скрипта из model/ или scripts/ нужно
+# задать переменную окружения:
+#
+#   Windows (PowerShell):  $env:DDE_BACKEND = "pytorch"
+#   Linux/macOS:            export DDE_BACKEND=pytorch
+#
+# либо один раз прописать backend в ~/.deepxde/config.json (см. документацию
+# DeepXDE: https://deepxde.readthedocs.io/en/latest/user/installation.html).

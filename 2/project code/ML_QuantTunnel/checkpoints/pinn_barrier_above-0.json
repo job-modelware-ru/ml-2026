@@ -1,0 +1,24 @@
+{
+  "module": "model.pinn_barrier_above",
+  "width": 100,
+  "depth": 6,
+  "num_domain": 2000,
+  "ic_weight": 10.0,
+  "bc_weight": 10.0,
+  "norm_weight": 100.0,
+  "float64": false,
+  "lbfgs_float64": false,
+  "norm_slices": 8,
+  "norm_nx": 400,
+  "fourier_m": 128,
+  "fourier_sigma": 1.5,
+  "norm_all_phases": false,
+  "pretrain_ref": true,
+  "pretrain_iter": 8000,
+  "recipe": {
+    "adam_iter": 0,
+    "lbfgs_iter": 0,
+    "norm_iter": 0
+  },
+  "checkpoint": "pinn_barrier_above-0.pt"
+}
