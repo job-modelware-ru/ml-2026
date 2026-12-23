@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; font-size: 9.3pt;
+         color: #16202b; line-height: 1.38; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; color: #0f6f5c; }
+  h2 { font-size: 11.5pt; margin: 4mm 0 1.5mm; color: #0f6f5c;
+       border-bottom: 1.2px solid #0f6f5c; padding-bottom: 0.8mm; }
+  h3 { font-size: 9.8pt; margin: 2.5mm 0 1mm; }
+  p { margin: 1mm 0; }
+  ul { margin: 1mm 0 1mm 4mm; padding: 0; }
+  li { margin: 0.6mm 0; }
+  code, pre { font-family: Consolas, "Courier New", monospace; }
+  code { background: #eef2f6; padding: 0 1mm; border-radius: 2px;
+         font-size: 8.6pt; }
+  pre { background: #f4f6f8; border: 1px solid #d5dce3; border-left: 3px solid #0f6f5c;
+        border-radius: 3px; padding: 1.6mm 2.4mm; margin: 1.2mm 0;
+        font-size: 8.2pt; line-height: 1.32; white-space: pre-wrap; }
+  .ref { color: #8a4b00; font-weight: 600; font-size: 8.4pt; }
+  .say { color: #14508c; font-style: italic; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.7pt; margin: 1.2mm 0; }
+  td, th { border: 1px solid #c3ccd5; padding: 1mm 1.6mm; vertical-align: top; }
+  th { background: #e8f1ee; text-align: left; }
+  .cols2 { column-count: 2; column-gap: 6mm; }
+  .qa b { color: #0f6f5c; }
+  .warn { background: #fdf3d0; border: 1px solid #e0c36a; border-radius: 3px;
+          padding: 1.4mm 2mm; margin: 1.5mm 0; }
+  .pagebreak { page-break-before: always; }
+  .small { font-size: 8.3pt; color: #556; }
+  .tag { display: inline-block; background: #0f6f5c; color: #fff; border-radius: 3px;
+         padding: 0 1.6mm; font-size: 8pt; margin-right: 1.5mm; }
+</style>
+</head>
+<body>
+
+<h1>Шпаргалка по коду QuantTunnel: навигация, что говорить, вопросы и ответы</h1>
+<p class="small">Репозиторий <code>github.com/AnastasiaHudina/QuantTunnel</code>, тег <code>v1.1</code>.
+Все пути ниже — относительно <code>ML_QuantTunnel/</code>. Номера строк актуальны на момент защиты.</p>
+
+<h2>1. Карта проекта за 30 секунд</h2>
+<table>
+<tr><th>Каталог</th><th>Роль</th><th>Ключевые файлы</th></tr>
+<tr><td><code>physics/</code></td><td>Физика без нейросетей: потенциалы, начальное условие, аналитика D, <b>эталонный решатель TDSE</b></td><td><code>reference_solver.py</code> (FFT), <code>analytics.py</code> (формулы D)</td></tr>
+<tr><td><code>model/</code></td><td>Модели: per-config PINN (DeepXDE) и параметрические суррогаты (чистый PyTorch)</td><td><code>pinn_barrier.py</code>, <code>pinn_well.py</code>, <code>pinn_param.py</code>, <code>pinn_param_well.py</code>, <code>net_utils.py</code></td></tr>
+<tr><td><code>configs/</code></td><td>Генератор конфигураций (стратификация по режимам) и датасетов для параметрических моделей</td><td><code>generator.py</code>, <code>make_dataset.py</code></td></tr>
+<tr><td><code>scripts/</code></td><td>Пайплайн: проверки физики (0), обучения per-config (1–4), тест нормы (5), эталон (6), фигуры (7, 11–13), параметрические (8–10)</td><td><code>train_utils.py</code> — общая машинерия</td></tr>
+<tr><td><code>webapp/</code></td><td><b>Интеграция ML в продукт</b>: FastAPI-бэкенд + Streamlit-фронтенд</td><td><code>model_service.py</code>, <code>backend.py</code>, <code>frontend.py</code></td></tr>
+<tr><td><code>checkpoints/</code></td><td>Обученные модели (.pt), отчёты валидации (.md), фигуры и GIF</td><td>6 финальных моделей + sidecar .json</td></tr>
+<tr><td><code>docs/</code></td><td>План валидации, презентация, демо-сценарий, передача проекта</td><td><code>validation_plan.md</code>, <code>presentation.html</code>, <code>HANDOFF.md</code></td></tr>
+</table>
+
+<h2>2. Маршрут «интеграция ML в веб» за 3 минуты (показывать в этом порядке)</h2>
+
+<h3>Шаг 1. Где загружаются модели — <span class="ref">webapp/model_service.py:71–99</span></h3>
+<pre>self.model = self.mod.build_model(            # :95  собрать граф/архитектуру
+    norm_penalty=False, net_width=width, ...)
+self.mod.load_net_weights(self.model, ckpt)   # :99  веса из .pt (torch.load)</pre>
+<p><span class="say">Говорить:</span> «Сервис при первом запросе лениво собирает архитектуру
+(параметры сети лежат в JSON-sidecar рядом с чекпоинтом) и подставляет обученные веса.
+Параметрические модели грузятся так же: <code>ParamService.net()</code>, :289–295».</p>
+
+<h3>Шаг 2. Где происходит инференс — <span class="ref">model_service.py:136–155</span></h3>
+<pre>X = np.column_stack([x, np.full_like(x, t)])  # сетка (x,t)
+y = self.model.predict(X)                     # DeepXDE: прямой проход сети
+prob = y[:,0]**2 + y[:,1]**2                  # |Psi|^2 = u^2 + v^2
+D = trapz(prob[x >= x_start], ...)            # вероятность прохождения</pre>
+<p><span class="say">Говорить:</span> «ML-вызов один: <code>predict</code> на сетке точек (x,t).
+Дальше — физическая постобработка: плотность, норма, интеграл D за потенциалом.
+У параметрических моделей то же самое в <code>ParamService._compute</code>, :337–358,
+плюс ренормировка поля (:344–352)».</p>
+
+<h3>Шаг 3. Где результат уходит в веб — <span class="ref">webapp/backend.py:62–73, 122–130</span></h3>
+<pre>@app.get("/api/evolution/{key}")              # готовые сценарии
+def evolution(key, nx=400, nt=80, reference=False): ...
+@app.get("/api/param/evolution")               # произвольные параметры
+def param_evolution(p1, p2, eps, b, kind="barrier", ...): ...</pre>
+<p>Фронтенд забирает JSON: <span class="ref">frontend.py:73–84</span> (<code>fetch_param_evolution</code>),
+строит слайдеры из спецификации (<span class="ref">frontend.py:246–253</span>) и рисует Plotly-анимацию.
+<span class="say">Говорить:</span> «Бэкенд и фронтенд разделены: сервер считает, клиент рисует;
+результаты кэшируются (<code>ModelService._evo</code>), повторный клик мгновенный».</p>
+
+<h2>3. Где ML учится (если спросят «а где же обучение?»)</h2>
+
+<h3>3.1 Параметрическая модель: чистый PyTorch — <span class="ref">scripts/8_train_param.py:87–92</span></h3>
+<pre>pred = net(Xtr[idx])                          # (x,t,W,d,eps,b) -> (u,v)
+loss = torch.mean((pred - Ytr[idx]) ** 2)     # MSE по эталонным Psi
+opt.step(); sched.step()                      # Adam + cosine decay</pre>
+<p><span class="say">Говорить:</span> «Суррогат учится на 2.25 млн точек эталонных решений
+150 конфигураций; разбиение train/val — <b>по конфигурациям</b>, без утечек».</p>
+
+<h3>3.2 Per-config модели: предобучение на эталоне — <span class="ref">scripts/train_utils.py:140–198</span></h3>
+<pre>loss = mse + lam_norm * norm_loss             # :195 фит эталона + норма</pre>
+<p><span class="say">Говорить:</span> «Ключевое решение проекта: чистый PINN-лосс застревает
+в яме полного отражения, поэтому финальные модели предобучаются на точном решении,
+а физика входит через данные, Fourier-признаки и штраф нормы».</p>
+
+<h3>3.3 PDE-невязка (DeepXDE) — всё ещё в коде — <span class="ref">model/pinn_barrier.py:185–201</span></h3>
+<pre>eq_u = du_t + coeff*dv_xx - (V/h)*v           # :200  d u/dt = -(h/2m) d2v/dx2 + (V/h) v
+eq_v = dv_t - coeff*du_xx + (V/h)*u           # :201</pre>
+<p>Штраф нормы (трапеции с градиентом): <span class="ref">pinn_barrier.py:96–128</span>
+(<code>integral = dx*(sum − 0.5*(края))</code>, :127). Веса потерь: <span class="ref">:268</span>.</p>
+
+<h3>3.4 Fourier-признаки — <span class="ref">model/pinn_param.py:59, 66–76</span> и <code>net_utils.py</code></h3>
+<pre>proj = cat([x,t]) @ self.B                    # B ~ N(0,sigma^2), buffer в чекпоинте
+feat = cat([sin(proj), cos(proj)])            # вход сети: [feat, параметры]</pre>
+<p><span class="say">Говорить:</span> «Без признаков tanh-сеть не выучивает осцилляции
+(спектральное смещение); B фиксирована и сохраняется в чекпоинте — воспроизводимо».</p>
+
+<h3>3.5 Эталон и аналитика — <span class="ref">physics/reference_solver.py:147–150</span>, <span class="ref">physics/analytics.py:94–124</span></h3>
+<pre>psi = half_v * ifft(kin * fft(half_v * psi))  # схема Странга, 2 FFT на шаг
+D = 1/(1 + (k^2+κ^2)^2/(4k^2κ^2) * sinh^2(κd))   # задача 5.4 задачника</pre>
+
+<h2 class="pagebreak">4. Нюансы, которые стоит назвать самим (показывают глубину)</h2>
+<ul>
+<li><b>Цель валидации — D_ref(T), а не точечная формула</b>: пакет широкий, горизонт конечный
+(<code>docs/validation_plan.md</code>, раздел «Уточнение критерия D»). Для теста 3 точечная формула завышала цель на 0.10.</li>
+<li><b>Ренормировка на инференсе</b> (<span class="ref">model_service.py:344–352</span>): TDSE сохраняет норму тождественно,
+отклонение суррогата — численная ошибка; снимаем нормировкой поля, D пересчитываем согласованно; сырую норму показываем в UI.</li>
+<li><b>Штраф нормы только на мелкой сетке по x</b>: на грубой высокие гармоники |Ψ|² не видны (aliasing) — штраф «слепнет».</li>
+<li><b>Баг DeepXDE 1.15</b>: <code>iter_per_step</code> для L-BFGS считается один раз при импорте — «500 итераций» выполняли 1000.
+Обход: <span class="ref">scripts/train_utils.py set_lbfgs()</span>.</li>
+<li><b>Sidecar .json рядом с чекпоинтом</b>: архитектура/рецепт; без него чекпоинт [100]×6 не загрузить в сеть [50]×5.</li>
+<li><b>Кэш эволюций</b> в сервисах: первый запрос ~10–60 с (FFT-эталон), повторный — мгновенно.</li>
+<li><b>Проверка валидности конфигурации</b> (<code>configs/make_dataset.py valid_config*</code>): пакет должен успеть пройти потенциал
+и не достичь границ; вне диапазона UI предупреждает.</li>
+<li><b>DDE_BACKEND=pytorch</b> обязателен (весь код на torch-тензорах); лаунчеры выставляют сами.</li>
+</ul>
+
+<h2>5. Цифры, которые держим в голове</h2>
+<table>
+<tr><th>Что</th><th>Значение</th></tr>
+<tr><td>Тесты 1–5 (per-config)</td><td>все пройдены: |ΔD| 0.031–0.088, норма ≤5.7·10⁻⁴</td></tr>
+<tr><td>Парам. барьер / яма (30 свежих конфиг.)</td><td>100% / 100% по D (mean 0.020 / 0.015); норма 10⁻⁸ после ренормировки</td></tr>
+<tr><td>Параметры сетей</td><td>per-config [100]×6 ≈ 76 тыс.; параметрические [128]×6 ≈ 116 тыс.</td></tr>
+<tr><td>Инференс</td><td>сетка 400×80 точек &lt; 1 с на CPU; эталон (FFT) ~5–10 с</td></tr>
+<tr><td>Эталон верифицирован</td><td>свободный пакет против точного гауссиана: 3·10⁻¹⁴; сходимость по dt: 5·10⁻⁶</td></tr>
+</table>
+
+<h2>6. Вопросы комиссии и ответы</h2>
+<div class="cols2 qa">
+<p><b>Где именно в веб-приложении работает ML?</b><br>
+<code>model_service.py</code>: загрузка весов (:95–99, :289–295) и инференс (:136–155, :337–358). Бэкенд лишь оборачивает это в JSON, фронтенд лишь рисует.</p>
+<p><b>Это всё ещё PINN, если учим на данных?</b><br>
+Физика входит тремя способами: данные — точные решения того же TDSE; архитектура/лосс — Fourier-признаки и штраф сохранения нормы; валидация — законы сохранения и аналитика. Классический PDE-лосс (DeepXDE, <code>pinn_barrier.py:185</code>) в коде есть, но экспериментально показал себя неприменимым: уводит в яму полного отражения.</p>
+<p><b>Почему PDE-лосс уводит в яму отражения?</b><br>
+Прошедшая волна мала по амплитуде (|Ψ|²~0.04 против 0.5), её вклад в невязку ничтожен; гладкое «полное отражение» даёт меньшую невязку. Видно на фигурах <code>pres_*</code>: сеть рисует огибающую отражённого пакета без прошедшей волны.</p>
+<p><b>Откуда эталон и можно ли ему верить?</b><br>
+Split-operator FFT (схема Странга), <code>reference_solver.py:147–150</code>. Верифицирован против точного аналитического гауссиана (V=0) с ошибкой 3·10⁻¹⁴ и по сходимость dt. Это независимый от сети численный метод.</p>
+<p><b>Почему сравниваете с D_ref(T), а не с формулой из учебника?</b><br>
+Формула — монохроматический предел; у нас пакет со спектром σ_p≈0.7, и на конечном T пакет ещё не вышел за потенциал. D_ref(T) учитывает оба эффекта; для теста 3 разница с точечной формулой 0.10.</p>
+<p><b>Ренормировка — это не подгонка критерия?</b><br>
+Нет: норма — тождество точного решения, а не подгоночный параметр. Ренормировка убирает численную ошибку суррогата (стандарт спектральных методов), D пересчитывается согласованно, сырая норма видна в UI и в отчётах.</p>
+<p><b>Зачем Fourier-признаки?</b><br>
+Спектральное смещение tanh-сетей: высокие частоты (интерференция ~2k₀) учатся крайне медленно. Признаки [sin(B·[x,t]), cos(B·[x,t])] дают частоты с первого шага; B — buffer в чекпоинте, всё воспроизводимо.</p>
+<p><b>Нет ли утечки train/test?</b><br>
+Разбиение по конфигурациям, а не по точкам (<code>generator.py split_configs</code>, <code>8_train_param.py</code>): точки одной физической задачи не попадают в разные подвыборки. Валидация параметрических моделей — на конфигурациях вне обучающих 150.</p>
+<p><b>Что будет при параметрах вне диапазона?</b><br>
+<code>valid_config*</code> проверяет физику (пакет успевает пройти потенциал, не достигает границ); UI показывает предупреждение, числа помечаются как ориентировочные.</p>
+<p><b>Почему FastAPI + Streamlit, а не один процесс?</b><br>
+Требование карточки проекта; плюс разделение: тяжёлый инференс и кэш живут в серверном процессе, UI перезапускается независимо; фронтенд можно заменить, не трогая модели.</p>
+<p><b>Насколько быстро отвечает приложение?</b><br>
+Инференс сетки 400×80 — доли секунды на CPU; первый запрос сценария считает FFT-эталон (~5–10 с) и кэшируется.</p>
+<p><b>Как обучены per-config модели и почему L-BFGS?</b><br>
+Adam даёт грубую посадку, L-BFGS доводит невязку (кривизна). В float32 L-BFGS упирался в точность и останавливался за ~150 итераций — лечили float64 и обходом бага DeepXDE с <code>iter_per_step</code>.</p>
+<p><b>Что в чекпоинте .pt?</b><br>
+<code>state_dict</code> сети (+ состояние оптимизатора у DeepXDE-моделей). Рядом sidecar .json: архитектура, Fourier-параметры, рецепт обучения — по нему сервис пересобирает сеть точно такой же.</p>
+<p><b>Можно ли добавить новый потенциал/модель?</b><br>
+Да, пайплайн шаблонный: <code>make_dataset.py --potential …</code> → <code>8_train_param.py</code> → <code>8b/10b</code> (норма) → <code>9/10c</code> (валидация); в веб добавляется запись в <code>PARAM_SPECS</code> (<code>model_service.py:221–260</code>). Яма сделана именно так.</p>
+<p><b>Какие главные числа точности?</b><br>
+Per-config: |ΔD| 0.031–0.088 при порогах 0.05/0.10 и норма ≤5.7·10⁻⁴. Параметрические: 100% конфигураций в критерии D, mean 0.015–0.020.</p>
+<p><b>Почему параметрическая модель менее точна по норме?</b><br>
+Она аппроксимирует оператор решения на всём диапазоне, а не одну траекторию; после ренормировки норма машинной точности, до неё — 1–2% численной ошибки, которую показываем честно.</p>
+<p><b>Где посмотреть весь путь валидации?</b><br>
+<code>docs/validation_plan.md</code> (критерии), <code>checkpoints/*_report.md</code> (протоколы), <code>scripts/5,6,9,10c</code> (проверки), <code>docs/presentation.html</code> (слайды).</p>
+</div>
+
+<div class="warn"><b>Если зависли:</b> ведите комиссию по маршруту раздела 2 (загрузка → инференс → JSON → UI),
+затем раздел 3 (обучение). Любое число из раздела 5 подтверждайте файлом: отчёты лежат рядом с кодом.
+Честные ограничения называйте сами (раздел 4) — это снимает половину неожиданных вопросов.</div>
+
+</body>
+</html>

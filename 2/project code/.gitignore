@@ -1,0 +1,12 @@
+# Кэш Python
+__pycache__/
+*.py[cod]
+
+# Логи обучения и серверов
+*.log
+
+# Датасет эталонных решений (воспроизводится configs/make_dataset.py)
+*.npz
+
+# Артефакты PyCharm
+.idea/

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>QuantTunnel — интерактивный симулятор квантового туннелирования на PINN</title>
+<style>
+  :root { --fg:#1a1a2e; --accent:#0f6f5c; --muted:#666; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif;
+         color: var(--fg); background:#f7f8fa; }
+  .slide { display:none; padding: 48px 64px; min-height: 100vh; }
+  .slide.active { display:block; }
+  h1 { font-size: 2.2em; margin: 0 0 .3em; }
+  h2 { font-size: 1.7em; color: var(--accent); margin-top:0; }
+  h3 { font-size: 1.15em; margin-bottom:.3em; }
+  p, li { font-size: 1.08em; line-height: 1.5; }
+  .muted { color: var(--muted); }
+  .cols { display:flex; gap:32px; align-items:flex-start; flex-wrap:wrap; }
+  .cols > div { flex:1 1 420px; }
+  img { max-width:100%; border:1px solid #ddd; border-radius:6px;
+        background:#fff; }
+  table { border-collapse: collapse; font-size: 1em; background:#fff; }
+  td, th { border:1px solid #ccc; padding:6px 14px; text-align:center; }
+  th { background:#eef4f2; }
+  .ok { background:#d9f2d9; } .bad { background:#fbd9d9; } .warn { background:#fdf3d0; }
+  .formula { background:#fff; border:1px solid #ddd; border-radius:6px;
+             padding:12px 18px; font-family: "Cambria Math", Georgia, serif;
+             font-size:1.15em; display:inline-block; }
+  .nav { position:fixed; bottom:14px; right:22px; font-size:.95em;
+         color:var(--muted); background:#ffffffcc; padding:4px 10px;
+         border-radius:12px; }
+  .tag { display:inline-block; background:var(--accent); color:#fff;
+         border-radius:4px; padding:2px 10px; font-size:.85em;
+         vertical-align:middle; }
+  ul { margin:.4em 0; }
+  code { background:#eef; padding:1px 6px; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <h1>Интерактивный симулятор квантового туннелирования<br>на основе PINN</h1>
+  <p class="muted">Команда 2 · Курс «Машинное обучение» · 2026</p>
+  <p>Репозиторий: <code>github.com/AnastasiaHudina/QuantTunnel</code></p>
+  <div class="cols">
+    <div><img src="../checkpoints/figures/demo_barrier_tunnel.gif" alt="туннелирование"></div>
+    <div>
+      <h3>Что умеет</h3>
+      <ul>
+        <li>мгновенно считает Ψ(x,t) для барьера и ямы;</li>
+        <li>произвольные параметры W, d, U₀, a, ε, b — без переобучения;</li>
+        <li>режим верификации: сравнение с эталоном в один клик;</li>
+        <li>анимация, D(t), резонансы D(ε), пять режимов отображения.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>Задача</h2>
+  <ul>
+    <li>Одномерное уравнение Шрёдингера: гауссов пакет летит на прямоугольный
+        барьер или яму; нужны |Ψ(x,t)|², вероятность прохождения D и резонансы.</li>
+    <li>Классические численные методы пересчитывают каждый набор параметров заново.</li>
+    <li>Идея: нейросеть, «знающая» уравнение, выдаёт решение мгновенно.</li>
+    <li>Ключевая фича продукта — <b>режим верификации</b>: пользователь видит
+        результат сети рядом с эталонным решением.</li>
+  </ul>
+  <h3>Физическая постановка</h3>
+  <div class="formula">iħ ∂Ψ/∂t = −(ħ²/2m) ∂²Ψ/∂x² + V(x)Ψ, &nbsp; Ψ = u + iv</div>
+  <p class="muted">Потенциалы: барьер V=W на [0,d]; яма V=−U₀ на [−a,a].
+     Начальное условие — гауссов пакет (x₀, b, ε); границы ψ(±L)=0.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>Метод: почему наивный PINN не работает</h2>
+  <ul>
+    <li>Обучение на невязке PDE + IC + BC застревает в <b>«яме полного
+        отражения»</b>: прошедшая волна мала по амплитуде, её вклад в невязку
+        ничтожен — оптимизатору выгодно её игнорировать.</li>
+    <li>Не лечится ни итерациями (15000 Adam + L-BFGS), ни ёмкостью ([100]×6),
+        ни Fourier-признаками сами по себе: D оставался 0.04–0.10 при цели 0.38.</li>
+    <li><b>Решение:</b> предобучение на точном эталонном решении
+        (split-operator FFT, схема Странга) + Fourier-признаки на входе +
+        штраф нормы на мелкой сетке (иначе aliasing высоких гармоник).</li>
+    <li>Эталон верифицирован: свободный пакет против точного гауссиана —
+        ошибка ~10⁻¹⁴.</li>
+  </ul>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>Корректные цели валидации</h2>
+  <ul>
+    <li>Точечная формула D(ε) — монохроматический предел; у нас широкий пакет.</li>
+    <li>На конечном T пакет ещё не вышел за потенциал: правильная цель —
+        D<sub>ref</sub>(T) из эталонного решателя.</li>
+  </ul>
+  <table>
+    <tr><th>Тест</th><th>D точечный</th><th>D<sub>ref</sub>(T) — цель</th></tr>
+    <tr><td>2: туннелирование</td><td>0.4200</td><td><b>0.3848</b></td></tr>
+    <tr><td>3: надбарьерное</td><td>0.8090</td><td><b>0.7065</b></td></tr>
+    <tr><td>4: резонанс в яме</td><td>1.0000</td><td><b>0.8580</b></td></tr>
+  </table>
+  <p class="muted">Для Теста 3 точечная формула завышала цель на 0.10 —
+     сравнение с ней было бы некорректным.</p>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Результаты: per-config модели (тесты 1–5)</h2>
+  <img src="../checkpoints/figures/pres_D_curves.png" alt="D(t) по тестам">
+  <p class="muted">D(t) = ∫|Ψ|²dx за потенциалом: PINN (красный пунктир)
+     против эталона (чёрный). Все пять тестов пройдены по обоим критериям.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Чётность состояний в яме (критерий Теста 4)</h2>
+  <img src="../checkpoints/figures/pres_parity_well.png" alt="чётность">
+  <p>На резонансе 2k₂a = πn решение внутри ямы имеет определённую чётность:
+     чётные ~ cos(k₂x), нечётные ~ sin(k₂x). Корреляция формы |Ψ|² внутри ямы
+     с эталонной чётной/нечётной формой: <b>эталон 0.87 (n=2), 0.81 (n=3);
+     PINN 0.89</b> — чётность воспроизводится.</p>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Резонансы над ямой</h2>
+  <img src="../checkpoints/figures/pres_resonance_well.png" alt="резонансы">
+  <p class="muted">Слева — конфигурация Теста 4 (рабочая ε на пике n=2);
+     справа — широкая яма с отчётливой гребёнкой резонансов 2k₂a = πn.</p>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>Параметрические модели: одна сеть на все параметры</h2>
+  <ul>
+    <li>Вход (x, t, W, d, ε, b) или (x, t, U₀, a, ε, b) → Ψ; обучены на
+        150 конфигурациях каждая (2.25 млн эталонных точек).</li>
+    <li>Валидация на 30 свежих конфигурациях: барьер — 100% проходят
+        |ΔD|&lt;0.05 (mean 0.020); яма — 100% &lt;0.10 (mean 0.015,
+        после целевого дообучения на резонансных конфигурациях).</li>
+    <li>Норма: точное решение TDSE сохраняет её тождественно, поэтому
+        отклонение у суррогата — численная ошибка; снимаем ренормировкой
+        поля на инференсе → <b>10⁻⁸</b>. Сырое отклонение (~1–2%) показываем честно.</li>
+  </ul>
+  <div class="cols">
+    <div><img src="../checkpoints/figures/demo_param_well_resonance.gif" alt="параметрическая яма"></div>
+    <div>
+      <h3>В приложении</h3>
+      <ul>
+        <li>ползунки параметров — решение пересчитывается мгновенно;</li>
+        <li>предупреждение при выходе за обучающий диапазон;</li>
+        <li>верификация с эталоном для обоих потенциалов.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>Веб-приложение</h2>
+  <ul>
+    <li>Бэкенд FastAPI: инференс моделей, JSON (сценарии, эволюция, поле,
+        резонансы, параметрический режим).</li>
+    <li>Фронтенд Streamlit: панель управления, анимация пакета (пуск/пауза,
+        слайдер времени), D(t), D(ε), инфопанель с ошибкой и нормой.</li>
+    <li>Режимы отображения: |Ψ|², Re Ψ, Im Ψ, |Ψ|, фаза.</li>
+    <li>Запуск: <code>uvicorn webapp.backend:app --port 8000</code> +
+        <code>streamlit run webapp/frontend.py</code>.</li>
+  </ul>
+  <p class="muted">Демо: готовые сценарии → параметрический режим → яма,
+     двигать ε через резонанс 1.19 (D скачет к 1).</p>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>Итоговая точность</h2>
+  <img src="../checkpoints/figures/pres_summary_table.png" alt="сводная таблица">
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>Ограничения и планы</h2>
+  <ul>
+    <li>Домен параметрических моделей фиксирован (L, T); произвольные x₀ — дальше.</li>
+    <li>Сырая норма суррогатов ~1–2% до ренормировки (показываем честно в UI).</li>
+    <li>Деплой на Hugging Face Spaces.</li>
+  </ul>
+  <h2>Выводы</h2>
+  <ul>
+    <li>PINN для TDSE работает только с правильной функцией потерь: чистая
+        невязка застревает в яме отражения, предобучение на эталоне решает.</li>
+    <li>Валидировать надо против физически корректной цели D<sub>ref</sub>(T),
+        а не монохроматической формулы.</li>
+    <li>Итог: 5/5 тестов per-config + параметрические суррогаты на весь
+        диапазон параметров + работающее веб-приложение с верификацией.</li>
+  </ul>
+</section>
+
+<div class="nav">← → : листать · <span id="num"></span></div>
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('active', j === cur));
+    document.getElementById('num').textContent = (cur + 1) + ' / ' + slides.length;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') show(cur + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(cur - 1);
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  show(0);
+</script>
+</body>
+</html>
