@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбор автомобиля</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh; margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: center;
+            font-family: Arial, sans-serif; color: #1f2937;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+        }
+        .container {
+            width: 100%; max-width: 680px; padding: 32px;
+            background-color: #ffffff; border-radius: 18px;
+            box-shadow: 0 15px 40px rgba(15, 23, 42, 0.12);
+        }
+        h1 { margin: 0 0 8px; text-align: center; font-size: 28px; }
+        .description { margin: 0 0 30px; text-align: center; color: #64748b; line-height: 1.5; }
+        .form-group { margin-bottom: 20px; }
+        .form-group-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+        @media (max-width: 600px) {
+            .form-group-row, .form-group-row-3 { grid-template-columns: 1fr; }
+        }
+        label { display: block; margin-bottom: 8px; font-weight: 600; }
+        select, button, input[type="number"] {
+            width: 100%; min-height: 48px; padding: 10px 14px;
+            border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px;
+        }
+        select { color: #1f2937; background-color: #ffffff; cursor: pointer; }
+        select:focus, button:focus, input:focus {
+            outline: 3px solid rgba(79, 70, 229, 0.2); border-color: #4f46e5;
+        }
+        select:disabled { color: #94a3b8; background-color: #f1f5f9; cursor: not-allowed; }
+        button {
+            margin-top: 4px; color: #ffffff; background-color: #4f46e5;
+            border: none; font-weight: 700; cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        button:hover:not(:disabled) { background-color: #4338ca; }
+        button:active:not(:disabled) { transform: scale(0.99); }
+        button:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        input[type="number"]:disabled { background-color: #f1f5f9; cursor: not-allowed; }
+        .message {
+            display: none; margin-top: 20px; padding: 14px;
+            border-radius: 10px; line-height: 1.5;
+        }
+        .message.success { display: block; color: #166534; background-color: #dcfce7; border: 1px solid #86efac; }
+        .message.error { display: block; color: #991b1b; background-color: #fee2e2; border: 1px solid #fca5a5; }
+        .loader { display: none; margin-top: 12px; text-align: center; color: #64748b; }
+        .loader.visible { display: block; }
+        .hint { font-size: 12px; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
+        @media (max-width: 640px) { .container { padding: 24px 18px; } h1 { font-size: 24px; } }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>Выбор автомобиля</h1>
+        <p class="description">Заполните параметры автомобиля и ваши данные.</p>
+
+        <form id="car-form">
+            <!-- Марка (Jinja2) -->
+            <div class="form-group">
+                <label for="mark">Марка автомобиля</label>
+                <select id="mark" name="mark" required>
+                    <option value="">Выберите марку</option>
+                    {% for category in categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Модель -->
+            <div class="form-group">
+                <label for="model">Модель автомобиля</label>
+                <select id="model" name="model" required disabled>
+                    <option value="">Сначала выберите марку</option>
+                </select>
+            </div>
+
+            <!-- Год -->
+            <div class="form-group">
+                <label for="year">Год выпуска</label>
+                <select id="year" name="year" required disabled>
+                    <option value="">Сначала выберите модель</option>
+                </select>
+            </div>
+
+            <!-- Объем и мощность -->
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="engine_volume">Объем двигателя, л</label>
+                    <select id="engine_volume" name="engine_volume" required disabled>
+                        <option value="">Выберите</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="engine_power">Мощность, л.с.</label>
+                    <select id="engine_power" name="engine_power" required disabled>
+                        <option value="">Выберите</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Регионы -->
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="own_reg">Регион владельца</label>
+                    <select id="own_reg" name="own_reg" required disabled>
+                        <option value="">Выберите</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="insur_reg">Регион страхователя</label>
+                    <select id="insur_reg" name="insur_reg" required disabled>
+                        <option value="">Выберите</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Возраст, стаж, пробег, полис -->
+            <div class="form-group-row-3">
+                <div class="form-group">
+                    <label for="policy_long">Срок действия полиса</label>
+                    <input type="number" id="policy_long" name="policy_long" min="1" max="5"
+                           placeholder="Например, 1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="age">Ваш возраст, лет</label>
+                    <input type="number" id="age" name="age" min="18" max="100"
+                           placeholder="Например, 30" required>
+                </div>
+                <div class="form-group">
+                    <label for="experience">Стаж, лет</label>
+                    <input type="number" id="experience" name="experience" min="0" max="70"
+                           placeholder="Например, 5" required>
+                </div>
+                <div class="form-group">
+                    <label for="mileage">Пробег, км</label>
+                    <input type="number" id="mileage" name="mileage" min="0"
+                           placeholder="Например, 45000" required>
+                </div>
+                <div class="form-group">
+                    <label for="franchise_sum">Франшиза, ₽</label>
+                    <select id="franchise_sum" name="franchise_sum" required>
+                        <option value="">Выберите</option>
+                    </select>
+                    <div class="hint">Чем выше франшиза — тем ниже стоимость полиса.</div>
+                </div>
+            </div>
+
+            <button id="submit-button" type="submit" disabled>Рассчитать</button>
+        </form>
+
+        <div id="loader" class="loader" role="status">Загрузка данных...</div>
+        <div id="message" class="message" role="alert" aria-live="polite"></div>
+    </main>
+
+    <script>
+        const form = document.getElementById("car-form");
+        const markSelect = document.getElementById("mark");
+        const modelSelect = document.getElementById("model");
+        const yearSelect = document.getElementById("year");
+        const engineVolumeSelect = document.getElementById("engine_volume");
+        const powerSelect = document.getElementById("engine_power");
+        const ownRegSelect = document.getElementById("own_reg");
+        const insurRegSelect = document.getElementById("insur_reg");
+        const ageInput = document.getElementById("age");
+        const experienceInput = document.getElementById("experience");
+        const mileageInput = document.getElementById("mileage");
+        const franchiseSelect = document.getElementById("franchise_sum");
+        const submitButton = document.getElementById("submit-button");
+        const loader = document.getElementById("loader");
+        const message = document.getElementById("message");
+
+        /* Заполняет select переданными значениями. */
+        function fillSelect(selectElement, values, placeholder) {
+            selectElement.innerHTML = "";
+            const placeholderOption = document.createElement("option");
+            placeholderOption.value = "";
+            placeholderOption.textContent = placeholder;
+            placeholderOption.selected = true;
+            selectElement.appendChild(placeholderOption);
+            values.forEach((value) => {
+                const option = document.createElement("option");
+                option.value = String(value);
+                option.textContent = String(value);
+                selectElement.appendChild(option);
+            });
+        }
+
+        /* Сбросы списков */
+        function resetModels(text = "Сначала выберите марку") {
+            fillSelect(modelSelect, [], text); modelSelect.disabled = true;
+        }
+        function resetYears(text = "Сначала выберите модель") {
+            fillSelect(yearSelect, [], text); yearSelect.disabled = true;
+        }
+        function resetEngineVolume(text = "Сначала выберите год выпуска") {
+            fillSelect(engineVolumeSelect, [], text); engineVolumeSelect.disabled = true;
+        }
+        function resetPower(text = "Сначала выберите год выпуска") {
+            fillSelect(powerSelect, [], text); powerSelect.disabled = true;
+        }
+        function resetRegions(text = "Сначала выберите год выпуска") {
+            fillSelect(ownRegSelect, [], text);
+            fillSelect(insurRegSelect, [], text);
+            ownRegSelect.disabled = true;
+            insurRegSelect.disabled = true;
+        }
+
+        /* Проверяет заполненность всех полей. */
+        function updateSubmitButton() {
+            const isReady =
+                markSelect.value !== "" &&
+                modelSelect.value !== "" &&
+                yearSelect.value !== "" &&
+                engineVolumeSelect.value !== "" &&
+                powerSelect.value !== "" &&
+                ownRegSelect.value !== "" &&
+                insurRegSelect.value !== "" &&
+                ageInput.value !== "" &&
+                experienceInput.value !== "" &&
+                mileageInput.value !== "" &&
+                franchiseSelect.value !== "";
+            submitButton.disabled = !isReady;
+        }
+
+        /* Состояние загрузки */
+        function setLoading(isLoading) {
+            loader.classList.toggle("visible", isLoading);
+            markSelect.disabled = isLoading;
+            modelSelect.disabled = isLoading || modelSelect.options.length <= 1;
+            yearSelect.disabled = isLoading || yearSelect.options.length <= 1;
+            engineVolumeSelect.disabled = isLoading || engineVolumeSelect.options.length <= 1;
+            powerSelect.disabled = isLoading || powerSelect.options.length <= 1;
+            ownRegSelect.disabled = isLoading || ownRegSelect.options.length <= 1;
+            insurRegSelect.disabled = isLoading || insurRegSelect.options.length <= 1;
+            franchiseSelect.disabled = isLoading;
+            if (isLoading) {
+                submitButton.disabled = true;
+            } else {
+                updateSubmitButton();
+            }
+        }
+
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = `message ${type}`;
+        }
+        function clearMessage() {
+            message.textContent = "";
+            message.className = "message";
+        }
+
+        // 0. Загрузка справочных данных пользователя (возраст, стаж, пробег, франшиза)
+        (async function loadUserParams() {
+            try {
+                const response = await fetch("/get-user-params");
+                if (!response.ok) throw new Error("Ошибка загрузки параметров пользователя");
+                const data = await response.json();
+                // франшиза — выпадающий список
+                fillSelect(franchiseSelect, data.franchise_sum || [], "Выберите франшизу");
+            } catch (error) {
+                console.error(error);
+                showMessage("Не удалось загрузить параметры для франшизы.", "error");
+            }
+        })();
+
+        // 1. Марка -> модели
+        markSelect.addEventListener("change", async () => {
+            const mark = markSelect.value;
+            resetModels(); resetYears(); resetEngineVolume(); resetPower(); resetRegions();
+            clearMessage(); updateSubmitButton();
+            if (!mark) return;
+            setLoading(true);
+            try {
+                const response = await fetch(`/get-models/${encodeURIComponent(mark)}`);
+                if (!response.ok) throw new Error("Ошибка при загрузке моделей");
+                const data = await response.json();
+                fillSelect(modelSelect, data.models || [], "Выберите модель");
+                modelSelect.disabled = false;
+            } catch (error) {
+                showMessage("Не удалось загрузить список моделей.", "error");
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // 2. Модель -> годы
+        modelSelect.addEventListener("change", async () => {
+            const mark = markSelect.value;
+            const model = modelSelect.value;
+            resetYears(); resetEngineVolume(); resetPower(); resetRegions();
+            clearMessage(); updateSubmitButton();
+            if (!model) return;
+            setLoading(true);
+            try {
+                const response = await fetch(
+                    `/get-models/${encodeURIComponent(mark)}/get_years/${encodeURIComponent(model)}`
+                );
+                if (!response.ok) throw new Error("Ошибка при загрузке годов");
+                const data = await response.json();
+                fillSelect(yearSelect, data.years || [], "Выберите год выпуска");
+                yearSelect.disabled = false;
+            } catch (error) {
+                showMessage("Не удалось загрузить годы выпуска.", "error");
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // 3. Год -> параметры
+        yearSelect.addEventListener("change", async () => {
+            const mark = markSelect.value;
+            const model = modelSelect.value;
+            const year = yearSelect.value;
+            resetEngineVolume(); resetPower(); resetRegions();
+            clearMessage(); updateSubmitButton();
+            if (!year) return;
+            setLoading(true);
+            try {
+                const response = await fetch(
+                    `/get-models/${encodeURIComponent(mark)}/${encodeURIComponent(model)}/options`
+                );
+                if (!response.ok) throw new Error("Ошибка при загрузке параметров");
+                const data = await response.json();
+                fillSelect(engineVolumeSelect, data.engine_volume || [], "Выберите объем");
+                fillSelect(powerSelect, data.veh_pow_hp || [], "Выберите мощность");
+                fillSelect(ownRegSelect, data.own_reg || [], "Выберите регион");
+                fillSelect(insurRegSelect, data.insur_reg || [], "Выберите регион");
+                engineVolumeSelect.disabled = false;
+                powerSelect.disabled = false;
+                ownRegSelect.disabled = false;
+                insurRegSelect.disabled = false;
+            } catch (error) {
+                showMessage("Не удалось загрузить параметры.", "error");
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // 4. Изменение любого поля -> активация кнопки
+        [engineVolumeSelect, powerSelect, ownRegSelect, insurRegSelect,
+         ageInput, experienceInput, mileageInput, franchiseSelect].forEach((el) => {
+            el.addEventListener("change", () => { clearMessage(); updateSubmitButton(); });
+            el.addEventListener("input", () => { clearMessage(); updateSubmitButton(); });
+        });
+
+        // 5. Отправка формы на бэкенд (прогноз)
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const payload = {
+                mark: markSelect.value,
+                model: modelSelect.value,
+                year: parseInt(yearSelect.value, 10),
+                engine_volume: parseFloat(engineVolumeSelect.value),
+                veh_pow_hp: parseInt(powerSelect.value, 10),
+                own_reg: ownRegSelect.value,
+                insur_reg: insurRegSelect.value,
+                age: parseInt(ageInput.value, 10),
+                experience: parseInt(experienceInput.value, 10),
+                mileage: parseInt(mileageInput.value, 10),
+                franchise_sum: parseInt(franchiseSelect.value, 10),
+                policy_long: parseInt(document.getElementById("policy_long").value, 10) * 365
+            };
+
+            setLoading(true);
+            clearMessage();
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+                if (!response.ok) throw new Error("Ошибка при расчёте прогноза");
+                const data = await response.json();
+                showMessage(`Прогноз стоимости: ${data.predicted_price} ₽`, "success");
+            } catch (error) {
+                console.error(error);
+                showMessage("Не удалось получить прогноз.", "error");
+            } finally {
+                setLoading(false);
+            }
+        });
+    </script>
+</body>
+</html>
