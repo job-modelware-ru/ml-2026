@@ -1,0 +1,14 @@
+version: validation-v1
+rules:
+  V001: {enabled: true, severity: error, rule_version: '1.0', required_fields: [odometer_start, odometer_end]}
+  V002: {enabled: true, severity: error, rule_version: '1.0', required_fields: [odometer_start, odometer_end, distance_km], tolerance: '0'}
+  V003: {enabled: true, severity: warning, rule_version: '1.0', required_fields: [departure_time, return_time], mode: manual}
+  V004: {enabled: true, severity: warning, rule_version: '1.1', required_fields: [departure_time, return_time, working_hours], tolerance: '0', duration_basis: elapsed}
+  V005: {enabled: true, severity: error, rule_version: '1.0', required_fields: [vehicle_plate]}
+  V006: {enabled: true, severity: error, rule_version: '1.0', required_fields: [doc_date], thresholds: {min_date: null, max_date: null, max_future_days: null}}
+  V007: {enabled: true, severity: warning, rule_version: '1.1', required_fields: [doc_date, vehicle_model, vehicle_plate, odometer_start, odometer_end, distance_km, departure_time, return_time, working_hours, driver_name]}
+  V008: {enabled: true, severity: warning, rule_version: '1.1', required_fields: [], thresholds: {min_detection_confidence: null, min_recognition_confidence: null}}
+  V009: {enabled: true, severity: warning, rule_version: '1.1', required_fields: [doc_date, odometer_start], tolerance: '0'}
+  V010: {enabled: true, severity: warning, rule_version: '1.1', required_fields: [doc_date, vehicle_plate, odometer_start, odometer_end, departure_time, return_time]}
+  V011: {enabled: true, severity: warning, rule_version: '1.0', required_fields: []}
+  V012: {enabled: false, severity: warning, rule_version: '1.1', required_fields: [distance_km], thresholds: {max_distance_km: null, max_average_speed_kmh: null, historical_median_multiplier: null}}

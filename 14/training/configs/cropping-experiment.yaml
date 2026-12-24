@@ -1,0 +1,16 @@
+margin_fraction: 0.04
+min_area_fraction: 0.05
+max_area_fraction: 0.94
+min_side_fraction: 0.12
+component_area_fraction: 0.000015
+opening_fraction: 0.0015
+merge_radius_fraction: 0.012
+profile_density: 0.007
+min_agreement: 0.60
+grayscale_speck_area_fraction: 0.000002
+grayscale_speck_span_fraction: 0.0025
+protected_chroma: 12
+strong_chroma: 36
+isolated_color_max_pixels: 2
+weak_contrast: 5
+local_contrast: 3

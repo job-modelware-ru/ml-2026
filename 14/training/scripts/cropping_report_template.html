@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waybill Analyzer · Сравнение обрезки</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #23332f; background: #edf1ed; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { padding: 2rem clamp(1rem, 3vw, 3rem); color: #f7faf6; background: #233f37; }
+header p { color: #e0ebe0; margin-bottom: 0; }
+h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.5rem); }
+h2 { font-size: 1.15rem; }
+h3 { margin: 0 0 .75rem; font-size: 1rem; }
+main { margin: 0 auto; max-width: 1800px; padding: 1.25rem clamp(1rem, 3vw, 3rem) 2rem; }
+.controls, article, .summary { border: 1px solid #cdd9d0; border-radius: .75rem; background: #fff; padding: 1rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; }
+.controls label { display: grid; gap: .3rem; font-size: .92rem; }
+select, button { padding: .5rem; border: 1px solid #81978b; border-radius: .35rem; background: #fff; color: inherit; font: inherit; }
+button:disabled { opacity: .48; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 1rem; }
+.images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+figure { margin: 0; min-width: 0; }
+figcaption { font-size: .9rem; margin-top: .35rem; }
+.frame { position: relative; display: block; background: #eef1ed; }
+.frame img { display: block; width: 100%; height: auto; }
+.box { position: absolute; pointer-events: none; }
+.final { border: 2px solid #087759; }
+.candidate { border: 2px dashed #aa4914; }
+.legend { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .9rem; }
+.legend span::before { content: ''; display: inline-block; width: 1em; margin-right: .4em; border-top: 2px solid #087759; vertical-align: middle; }
+.legend .proposal::before { border-top: 2px dashed #aa4914; }
+.meta { margin: .75rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: .3rem .6rem; font-size: .9rem; }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+.warn { color: #8c431e; }
+.summary { margin-top: 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem; text-align: left; border-bottom: 1px solid #e3ebe5; vertical-align: top; }
+th:not(:first-child), td:not(:first-child) { white-space: nowrap; }
+details { max-width: 16rem; }
+details div { white-space: normal; margin-top: .3rem; }
+:focus-visible { outline: 2px solid #0b7656; outline-offset: 3px; }
+@media (max-width: 500px) { .images { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Сравнение обрезки путевых листов</h1><p id="subtitle"></p></header>
+<main>
+<section class="controls" aria-label="Выбор страницы и алгоритмов">
+  <button type="button" id="prev" aria-label="Предыдущая страница">←</button>
+  <label>Страница<select id="page"></select></label>
+  <button type="button" id="next" aria-label="Следующая страница">→</button>
+  <label>Алгоритм A<select id="method-a"></select></label>
+  <label>Алгоритм B<select id="method-b"></select></label>
+</section>
+<p class="legend"><span>Итоговая область</span><span class="proposal">Кандидат до защиты и отступа</span></p>
+<section class="panels" aria-label="Просмотр результатов" aria-live="polite" id="panels"></section>
+<section class="summary" aria-labelledby="summary-heading">
+<h2 id="summary-heading">Сводка по всем страницам</h2>
+<table><thead><tr><th>Алгоритм</th><th>Обрезано</th><th>Полный кадр</th><th>Средняя</th><th>Медиана</th><th>Мин.</th><th>Макс.</th><th>Время</th><th>Размеры, px</th></tr></thead><tbody id="summary"></tbody></table>
+</section>
+</main>
+<script type="application/json" id="report">__REPORT_DATA__</script>
+<script>
+"use strict";
+const report = JSON.parse(document.getElementById("report").textContent);
+const pageSelect = document.getElementById("page");
+const methodA = document.getElementById("method-a");
+const methodB = document.getElementById("method-b");
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
+const formatPercent = value => new Intl.NumberFormat("ru", {style: "percent", maximumFractionDigits: 2}).format(value);
+const seconds = value => new Intl.NumberFormat("ru", {maximumFractionDigits: 2}).format(value) + " с";
+const labels = {
+  no_safe_reduction: "Безопасное сокращение площади не найдено",
+  insufficient_foreground: "Недостаточно отметок для определения границ",
+  insufficient_protected_content: "Недостаточно подтверждённых отметок",
+  uncertain_background: "Неоднозначный фон",
+  ambiguous_bounds: "Границы по компонентам и профилям расходятся",
+  small_foreground_region: "Область слишком мала",
+  expanded_for_protected_content: "Границы расширены ради защищённых штрихов",
+  protected_marks_at_risk: "Обрезка могла затронуть защищённые штрихи",
+};
+function add(parent, tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+function option(parent, value, title) {
+  add(parent, "option", title).value = value;
+}
+function addBox(frame, bbox, page, styleClass) {
+  const box = add(frame, "span", undefined, "box " + styleClass);
+  const [left, top, right, bottom] = bbox;
+  Object.assign(box.style, {left: 100 * left / page.width + "%", top: 100 * top / page.height + "%",
+    width: 100 * (right - left) / page.width + "%", height: 100 * (bottom - top) / page.height + "%"});
+}
+function addImage(images, url, title) {
+  const fig = add(images, "figure");
+  const frame = add(fig, "a", undefined, "frame");
+  frame.href = url;
+  frame.target = "_blank";
+  frame.rel = "noopener";
+  const image = add(frame, "img");
+  image.src = url;
+  image.alt = title;
+  add(fig, "figcaption", title);
+  return frame;
+}
+function panel(panels, page, method, slot) {
+  const result = page.results[method];
+  const article = add(panels, "article");
+  add(article, "h3", slot + " · " + report.methods[method]);
+  const images = add(article, "div", undefined, "images");
+  const original = addImage(images, page.original_url, "Оригинал · открыть в полном размере");
+  addBox(original, result.bbox, page, "final");
+  if (result.diagnostics.candidate_bbox) addBox(original, result.diagnostics.candidate_bbox, page, "candidate");
+  addImage(images, result.image_url, result.status === "applied" ? "Обрезанное изображение" : "Результат · полный кадр");
+  const meta = add(article, "dl", undefined, "meta");
+  const fields = {
+    "Документ": page.document_id,
+    "Страница": page.page_number,
+    "crop_bbox": "[" + result.bbox.join(", ") + "]",
+    "Сохранённая площадь": formatPercent(result.area_fraction),
+    "Размер результата": result.width + " × " + result.height,
+    "Предупреждения": result.warnings.map(value => labels[value] || value).join(" · ") || "—",
+  };
+  if ("protected_gray_outside_candidate" in result.diagnostics) {
+    fields["Защищённые пиксели вне кандидата"] =
+      result.diagnostics.protected_gray_outside_candidate + " серых, " +
+      result.diagnostics.protected_color_outside_candidate + " цветных";
+  }
+  for (const [key, value] of Object.entries(fields)) {
+    add(meta, "dt", key);
+    add(meta, "dd", value, key === "Предупреждения" && result.warnings.length ? "warn" : "");
+  }
+}
+function render() {
+  const index = Number(pageSelect.value);
+  const page = report.pages[index];
+  const panels = document.getElementById("panels");
+  panels.replaceChildren();
+  panel(panels, page, methodA.value, "A");
+  if (methodB.value) panel(panels, page, methodB.value, "B");
+  prev.disabled = index === 0;
+  next.disabled = index === report.pages.length - 1;
+}
+document.getElementById("subtitle").textContent = report.document_count + " PDF · " + report.page_count +
+  " страниц · визуальная проверка кандидатов";
+const docs = Array.from(new Set(report.pages.map(page => page.document_id)));
+report.pages.forEach((page, index) => option(pageSelect, index,
+  "PDF " + (docs.indexOf(page.document_id) + 1) + " · стр. " + page.page_number + " · " + (index + 1) + "/" + report.page_count));
+option(methodB, "", "Один алгоритм");
+for (const [method, label] of Object.entries(report.methods)) {
+  option(methodA, method, label);
+  option(methodB, method, label);
+  const stats = report.summary[method];
+  const tr = add(document.getElementById("summary"), "tr");
+  for (const value of [label, stats.cropped, stats.fallback, formatPercent(stats.area_mean),
+    formatPercent(stats.area_median), formatPercent(stats.area_min), formatPercent(stats.area_max), seconds(stats.seconds)]) {
+    add(tr, "td", value);
+  }
+  const sizes = Object.entries(stats.image_sizes_px);
+  const sizeCell = add(tr, "td");
+  if (sizes.length === 1) add(sizeCell, "span", sizes[0][0]);
+  else {
+    const details = add(sizeCell, "details");
+    add(details, "summary", sizes.length + " вариантов");
+    add(details, "div", sizes.map(([size, n]) => size + " × " + n + " стр.").join(" · "));
+  }
+}
+methodA.value = "baseline";
+methodB.value = "combined";
+for (const select of [pageSelect, methodA, methodB]) select.addEventListener("change", render);
+prev.addEventListener("click", () => { pageSelect.selectedIndex--; render(); });
+next.addEventListener("click", () => { pageSelect.selectedIndex++; render(); });
+render();
+</script>
+</body>
+</html>

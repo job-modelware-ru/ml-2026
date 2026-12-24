@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "classes": [
+    {
+      "id": 0,
+      "name": "doc_date",
+      "description": "Дата путевого листа"
+    },
+    {
+      "id": 1,
+      "name": "vehicle_model",
+      "description": "Марка и модель автомобиля"
+    },
+    {
+      "id": 2,
+      "name": "vehicle_plate",
+      "description": "Государственный номер"
+    },
+    {
+      "id": 3,
+      "name": "odometer_start",
+      "description": "Спидометр при выезде"
+    },
+    {
+      "id": 4,
+      "name": "odometer_end",
+      "description": "Спидометр при возвращении"
+    },
+    {
+      "id": 5,
+      "name": "distance_km",
+      "description": "Пройденное расстояние"
+    },
+    {
+      "id": 6,
+      "name": "departure_time",
+      "description": "Время выезда"
+    },
+    {
+      "id": 7,
+      "name": "return_time",
+      "description": "Время возвращения"
+    },
+    {
+      "id": 8,
+      "name": "working_hours",
+      "description": "Количество часов в наряде"
+    },
+    {
+      "id": 9,
+      "name": "driver_name",
+      "description": "ФИО водителя"
+    }
+  ]
+}

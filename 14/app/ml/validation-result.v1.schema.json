@@ -1,0 +1,658 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Waybill Analyzer experimental validation result",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "waybill-validation-v1"
+    },
+    "source_document_id": {
+      "type": "string"
+    },
+    "status": {
+      "const": "experimental"
+    },
+    "requires_manual_review": {
+      "const": true
+    },
+    "reference_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "processing_time_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "validation_run": {
+      "type": "object",
+      "required": ["run_id", "initial_automatic_run_id", "recognition_sha256", "configuration_sha256", "configuration_version", "reference_date", "context_sha256", "previous_run_id", "reason"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/sha256"},
+        "initial_automatic_run_id": {"$ref": "#/$defs/sha256"},
+        "recognition_sha256": {"$ref": "#/$defs/sha256"},
+        "configuration_sha256": {"$ref": "#/$defs/sha256"},
+        "configuration_version": {"type": "string"},
+        "reference_date": {"type": ["string", "null"]},
+        "context_sha256": {"$ref": "#/$defs/sha256"},
+        "previous_run_id": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "waybills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waybill"
+      }
+    },
+    "technical_status": {
+      "type": "object",
+      "properties": {
+        "page_model_status": {
+          "type": "string"
+        },
+        "field_model_status": {
+          "type": "string"
+        },
+        "text_model_status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page_model_status",
+        "field_model_status",
+        "text_model_status"
+      ],
+      "additionalProperties": false
+    },
+    "upstream_processing_time_ms": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_document_id",
+    "status",
+    "requires_manual_review",
+    "reference_date",
+    "processing_time_ms",
+    "waybills",
+    "validation_run",
+    "technical_status",
+    "upstream_processing_time_ms"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operator_value": {"type": ["string", "integer", "null"]},
+    "correction": {
+      "type": "object",
+      "required": ["correction_id", "waybill_id", "class_id", "class_name", "previous_value", "corrected_value", "selected_candidate_id", "correction_reason", "operator_id", "created_at", "action"],
+      "properties": {
+        "correction_id": {"type": "string", "minLength": 1},
+        "waybill_id": {"type": "string"},
+        "class_id": {"type": "integer", "minimum": 0, "maximum": 9},
+        "class_name": {"type": "string"},
+        "previous_value": {"$ref": "#/$defs/operator_value"},
+        "corrected_value": {"$ref": "#/$defs/operator_value"},
+        "selected_candidate_id": {"type": ["string", "null"]},
+        "correction_reason": {"type": "string", "minLength": 1},
+        "operator_id": {"type": "string", "minLength": 1},
+        "created_at": {"type": "string", "format": "date-time"},
+        "action": {"enum": ["select_candidate", "correct_value", "add_value", "confirm_unchanged", "confirm_empty"]}
+      },
+      "additionalProperties": false
+    },
+    "confirmation_readiness": {
+      "type": "object",
+      "required": ["can_confirm", "can_save_draft", "missing_required_fields", "invalid_fields", "unconfirmed_fields", "unresolved_conflicts", "blocking_issues", "warnings", "warning_acknowledgements"],
+      "properties": {
+        "can_confirm": {"type": "boolean"},
+        "can_save_draft": {"const": true},
+        "missing_required_fields": {"$ref": "#/$defs/field_names"},
+        "invalid_fields": {"$ref": "#/$defs/field_names"},
+        "unconfirmed_fields": {"$ref": "#/$defs/field_names"},
+        "unresolved_conflicts": {"$ref": "#/$defs/field_names"},
+        "blocking_issues": {"type": "array", "items": {"type": "object", "required": ["rule_code", "reason"]}},
+        "warnings": {"type": "array", "items": {"type": "object", "required": ["rule_code", "acknowledged"]}},
+        "warning_acknowledgements": {"type": "array", "items": {"type": "object", "required": ["rule_code", "operator_id", "created_at"]}}
+      },
+      "additionalProperties": false
+    },
+    "field_names": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "waybill": {
+      "type": "object",
+      "properties": {
+        "source_document_id": {
+          "type": "string"
+        },
+        "waybill_id": {
+          "type": "string"
+        },
+        "page_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "grouping_status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "ambiguous",
+            "unknown"
+          ]
+        },
+        "model_versions": {
+          "type": "object"
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "doc_date": {
+              "$ref": "#/$defs/field"
+            },
+            "vehicle_model": {
+              "$ref": "#/$defs/field"
+            },
+            "vehicle_plate": {
+              "$ref": "#/$defs/field"
+            },
+            "odometer_start": {
+              "$ref": "#/$defs/field"
+            },
+            "odometer_end": {
+              "$ref": "#/$defs/field"
+            },
+            "distance_km": {
+              "$ref": "#/$defs/field"
+            },
+            "departure_time": {
+              "$ref": "#/$defs/field"
+            },
+            "return_time": {
+              "$ref": "#/$defs/field"
+            },
+            "working_hours": {
+              "$ref": "#/$defs/field"
+            },
+            "driver_name": {
+              "$ref": "#/$defs/field"
+            }
+          },
+          "required": [
+            "doc_date",
+            "vehicle_model",
+            "vehicle_plate",
+            "odometer_start",
+            "odometer_end",
+            "distance_km",
+            "departure_time",
+            "return_time",
+            "working_hours",
+            "driver_name"
+          ],
+          "additionalProperties": false
+        },
+        "field_candidates": {
+          "type": "object",
+          "properties": {
+            "doc_date": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "vehicle_model": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "vehicle_plate": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "odometer_start": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "odometer_end": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "distance_km": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "departure_time": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "return_time": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "working_hours": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "driver_name": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            }
+          },
+          "required": [
+            "doc_date",
+            "vehicle_model",
+            "vehicle_plate",
+            "odometer_start",
+            "odometer_end",
+            "distance_km",
+            "departure_time",
+            "return_time",
+            "working_hours",
+            "driver_name"
+          ],
+          "additionalProperties": false
+        },
+        "normalization_results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/normalization"
+          }
+        },
+        "validation_results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "minItems": 12,
+          "maxItems": 12
+        },
+        "initial_validation_results": {
+          "type": "array", "minItems": 12, "maxItems": 12, "items": {"$ref": "#/$defs/rule"}
+        },
+        "field_review": {
+          "type": "object", "minProperties": 10, "maxProperties": 10,
+          "additionalProperties": {
+            "type": "object",
+            "required": ["confirmation_status", "effective_value", "correction_id"],
+            "properties": {
+              "confirmation_status": {"enum": ["unconfirmed", "confirmed", "confirmed_empty"]},
+              "effective_value": {"$ref": "#/$defs/operator_value"},
+              "confirmed_value": {"$ref": "#/$defs/operator_value"},
+              "correction_id": {"type": ["string", "null"]}
+            },
+            "if": {"properties": {"confirmation_status": {"const": "unconfirmed"}}},
+            "then": {"not": {"required": ["confirmed_value"]}},
+            "else": {"required": ["confirmed_value"]},
+            "additionalProperties": false
+          }
+        },
+        "corrections": {"type": "array", "items": {"$ref": "#/$defs/correction"}},
+        "confirmation_readiness": {"$ref": "#/$defs/confirmation_readiness"},
+        "validation_issues": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/rule"
+              },
+              {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "warning",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "processing_time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "requires_manual_review": {
+          "const": true
+        }
+      },
+      "required": [
+        "source_document_id",
+        "waybill_id",
+        "page_ids",
+        "grouping_status",
+        "model_versions",
+        "fields",
+        "field_candidates",
+        "normalization_results",
+        "validation_results",
+        "validation_issues",
+        "initial_validation_results",
+        "field_review",
+        "corrections",
+        "confirmation_readiness",
+        "processing_time_ms",
+        "requires_manual_review"
+      ],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "class_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "class_name": {
+          "enum": [
+            "doc_date",
+            "vehicle_model",
+            "vehicle_plate",
+            "odometer_start",
+            "odometer_end",
+            "distance_km",
+            "departure_time",
+            "return_time",
+            "working_hours",
+            "driver_name"
+          ]
+        },
+        "state": {
+          "enum": [
+            "missing",
+            "single_candidate",
+            "multiple_candidates",
+            "conflicting_values",
+            "unresolved"
+          ]
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_manual_review": {
+          "const": true
+        }
+      },
+      "required": [
+        "class_id",
+        "class_name",
+        "state",
+        "candidate_ids",
+        "alternatives",
+        "warnings",
+        "requires_manual_review"
+      ],
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "type": "string"
+        },
+        "source_document_id": {
+          "type": "string"
+        },
+        "page_id": {
+          "type": "string"
+        },
+        "page_type": {
+          "enum": [
+            "front",
+            "back",
+            "unknown"
+          ]
+        },
+        "detection": {
+          "type": "object"
+        },
+        "crop": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "recognition": {
+          "type": "object"
+        },
+        "normalization": {
+          "$ref": "#/$defs/normalization"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "source_document_id",
+        "page_id",
+        "page_type",
+        "detection",
+        "crop",
+        "recognition",
+        "normalization"
+      ],
+      "additionalProperties": false
+    },
+    "normalization": {
+      "type": "object",
+      "properties": {
+        "normalization_id": {
+          "type": "string"
+        },
+        "recognition_id": {
+          "type": "string"
+        },
+        "detection_id": {
+          "type": "string"
+        },
+        "class_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "class_name": {
+          "enum": [
+            "doc_date",
+            "vehicle_model",
+            "vehicle_plate",
+            "odometer_start",
+            "odometer_end",
+            "distance_km",
+            "departure_time",
+            "return_time",
+            "working_hours",
+            "driver_name"
+          ]
+        },
+        "raw_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized_value": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "suggested_value": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "value_type": {
+          "enum": [
+            "date",
+            "text",
+            "plate",
+            "integer_km",
+            "decimal_km",
+            "time",
+            "duration_minutes"
+          ]
+        },
+        "normalization_status": {
+          "enum": [
+            "normalized",
+            "unparseable",
+            "ambiguous",
+            "no_text_returned",
+            "suspicious_text",
+            "not_processed",
+            "unsupported"
+          ]
+        },
+        "transformations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_manual_review": {
+          "const": true
+        }
+      },
+      "required": [
+        "normalization_id",
+        "recognition_id",
+        "detection_id",
+        "class_id",
+        "class_name",
+        "raw_text",
+        "normalized_value",
+        "suggested_value",
+        "value_type",
+        "normalization_status",
+        "transformations",
+        "warnings",
+        "requires_manual_review"
+      ],
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "rule_code": {
+          "pattern": "^V(00[1-9]|01[0-2])$",
+          "type": "string"
+        },
+        "rule_version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "required_fields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "doc_date",
+              "vehicle_model",
+              "vehicle_plate",
+              "odometer_start",
+              "odometer_end",
+              "distance_km",
+              "departure_time",
+              "return_time",
+              "working_hours",
+              "driver_name"
+            ]
+          }
+        },
+        "configuration": {
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "warning",
+            "not_evaluated"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "evidence": {
+          "type": "object"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "requires_manual_review": {
+          "const": true
+        }
+      },
+      "required": [
+        "rule_code",
+        "rule_version",
+        "description",
+        "required_fields",
+        "configuration",
+        "status",
+        "severity",
+        "evidence",
+        "explanation",
+        "requires_manual_review"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

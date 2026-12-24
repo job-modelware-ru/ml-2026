@@ -1,0 +1,707 @@
+{
+    "schema_version":  1,
+    "release":  "v0.1.0-mvp",
+    "recorded_on":  "2026-12-03",
+    "git":  {
+                "tag":  "v0.1.0-mvp",
+                "release_commit_ref":  "refs/tags/v0.1.0-mvp^{commit}",
+                "evaluated_runtime_commit":  "6be7228d7707a4149d3a8e672ca4b28c8bb5fc1f",
+                "acceptance_commit":  "edfc4bcb484bb0ebba590e6664e63588c1fd07e5"
+            },
+    "status":  {
+                   "development_stages_completed":  12,
+                   "technical_acceptance":  "passed",
+                   "automatic_extraction_acceptance":  "not_passed",
+                   "operator_review_required":  true,
+                   "human_operator_acceptance":  "open",
+                   "practical_time_savings":  "not_measured",
+                   "production_use":  "not_approved"
+               },
+    "images":  {
+                   "api":  {
+                               "reference":  "waybill-analyzer-api:stage11",
+                               "image_id":  "sha256:b4ddeb663df7455167afad20a3fd57ac0fdc97459018f18c57cee67040618442"
+                           },
+                   "worker":  {
+                                  "reference":  "waybill-analyzer-htr:stage10",
+                                  "image_id":  "sha256:0add367b13d46dc88b9a2e1b5334b76abb23eba3040bde3a9c8f0a0afa7378af"
+                              },
+                   "nginx":  {
+                                 "reference":  "waybill-analyzer-nginx",
+                                 "image_id":  "sha256:5e506ec4ea19d0a8bf1ab54fece22a961a8922b3a6f09bd66e9cd33bfbe63d28"
+                             },
+                   "db":  {
+                              "reference":  "postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+                              "image_id":  "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+                          },
+                   "label-studio":  {
+                                        "reference":  "heartexlabs/label-studio:1.23.2@sha256:afcc516a22775a39d0d66f4c2ddc95d01be3e3d3862b21fcf4f9de34b4ad4e12",
+                                        "image_id":  "sha256:afcc516a22775a39d0d66f4c2ddc95d01be3e3d3862b21fcf4f9de34b4ad4e12"
+                                    },
+                   "annotation-proxy":  {
+                                            "reference":  "nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3",
+                                            "image_id":  "sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"
+                                        }
+               },
+    "api_version":  "0.10.0",
+    "postgresql_revision":  "0003_stage10_integrity",
+    "python":  {
+                   "api_version":  "Python 3.11.18",
+                   "worker_version":  "Python 3.11.18",
+                   "api_packages":  {
+                                        "value":  [
+                                                      {
+                                                          "name":  "alembic",
+                                                          "version":  "1.20.1"
+                                                      },
+                                                      {
+                                                          "name":  "annotated-doc",
+                                                          "version":  "0.0.7"
+                                                      },
+                                                      {
+                                                          "name":  "annotated-types",
+                                                          "version":  "0.8.0"
+                                                      },
+                                                      {
+                                                          "name":  "anyio",
+                                                          "version":  "4.16.0"
+                                                      },
+                                                      {
+                                                          "name":  "click",
+                                                          "version":  "8.5.1"
+                                                      },
+                                                      {
+                                                          "name":  "fastapi",
+                                                          "version":  "0.165.0"
+                                                      },
+                                                      {
+                                                          "name":  "h11",
+                                                          "version":  "0.16.0"
+                                                      },
+                                                      {
+                                                          "name":  "idna",
+                                                          "version":  "3.20"
+                                                      },
+                                                      {
+                                                          "name":  "Mako",
+                                                          "version":  "1.4.3"
+                                                      },
+                                                      {
+                                                          "name":  "MarkupSafe",
+                                                          "version":  "3.0.4"
+                                                      },
+                                                      {
+                                                          "name":  "opentelemetry-api",
+                                                          "version":  "1.45.3"
+                                                      },
+                                                      {
+                                                          "name":  "packaging",
+                                                          "version":  "26.4"
+                                                      },
+                                                      {
+                                                          "name":  "pip",
+                                                          "version":  "24.0"
+                                                      },
+                                                      {
+                                                          "name":  "psycopg",
+                                                          "version":  "3.3.9"
+                                                      },
+                                                      {
+                                                          "name":  "psycopg-binary",
+                                                          "version":  "3.3.9"
+                                                      },
+                                                      {
+                                                          "name":  "pydantic",
+                                                          "version":  "2.14.4"
+                                                      },
+                                                      {
+                                                          "name":  "pydantic_core",
+                                                          "version":  "2.50.5"
+                                                      },
+                                                      {
+                                                          "name":  "pymupdf",
+                                                          "version":  "1.28.0"
+                                                      },
+                                                      {
+                                                          "name":  "python-multipart",
+                                                          "version":  "0.0.34"
+                                                      },
+                                                      {
+                                                          "name":  "PyYAML",
+                                                          "version":  "6.0.4"
+                                                      },
+                                                      {
+                                                          "name":  "setuptools",
+                                                          "version":  "79.0.1"
+                                                      },
+                                                      {
+                                                          "name":  "SQLAlchemy",
+                                                          "version":  "2.1.9"
+                                                      },
+                                                      {
+                                                          "name":  "starlette",
+                                                          "version":  "1.10.0"
+                                                      },
+                                                      {
+                                                          "name":  "typing_extensions",
+                                                          "version":  "4.16.0"
+                                                      },
+                                                      {
+                                                          "name":  "typing-inspection",
+                                                          "version":  "0.4.5"
+                                                      },
+                                                      {
+                                                          "name":  "uvicorn",
+                                                          "version":  "0.55.0"
+                                                      },
+                                                      {
+                                                          "name":  "wheel",
+                                                          "version":  "0.46.3"
+                                                      }
+                                                  ],
+                                        "Count":  27
+                                    },
+                   "worker_packages":  {
+                                           "value":  [
+                                                         {
+                                                             "name":  "annotated-doc",
+                                                             "version":  "0.0.7"
+                                                         },
+                                                         {
+                                                             "name":  "annotated-types",
+                                                             "version":  "0.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "anyio",
+                                                             "version":  "4.16.0"
+                                                         },
+                                                         {
+                                                             "name":  "certifi",
+                                                             "version":  "2026.11.20"
+                                                         },
+                                                         {
+                                                             "name":  "charset-normalizer",
+                                                             "version":  "3.5.3"
+                                                         },
+                                                         {
+                                                             "name":  "click",
+                                                             "version":  "8.5.1"
+                                                         },
+                                                         {
+                                                             "name":  "contourpy",
+                                                             "version":  "1.3.3"
+                                                         },
+                                                         {
+                                                             "name":  "cuda-bindings",
+                                                             "version":  "12.9.11"
+                                                         },
+                                                         {
+                                                             "name":  "cuda-pathfinder",
+                                                             "version":  "1.9.1"
+                                                         },
+                                                         {
+                                                             "name":  "cuda-toolkit",
+                                                             "version":  "12.6.3"
+                                                         },
+                                                         {
+                                                             "name":  "cycler",
+                                                             "version":  "0.12.1"
+                                                         },
+                                                         {
+                                                             "name":  "easyocr",
+                                                             "version":  "1.7.2"
+                                                         },
+                                                         {
+                                                             "name":  "filelock",
+                                                             "version":  "4.3.2"
+                                                         },
+                                                         {
+                                                             "name":  "fonttools",
+                                                             "version":  "4.69.1"
+                                                         },
+                                                         {
+                                                             "name":  "fsspec",
+                                                             "version":  "2026.9.0"
+                                                         },
+                                                         {
+                                                             "name":  "h11",
+                                                             "version":  "0.16.0"
+                                                         },
+                                                         {
+                                                             "name":  "hf-xet",
+                                                             "version":  "1.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "httpcore",
+                                                             "version":  "1.0.9"
+                                                         },
+                                                         {
+                                                             "name":  "httpx",
+                                                             "version":  "0.29.0"
+                                                         },
+                                                         {
+                                                             "name":  "huggingface_hub",
+                                                             "version":  "1.33.0"
+                                                         },
+                                                         {
+                                                             "name":  "idna",
+                                                             "version":  "3.20"
+                                                         },
+                                                         {
+                                                             "name":  "ImageIO",
+                                                             "version":  "2.38.2"
+                                                         },
+                                                         {
+                                                             "name":  "Jinja2",
+                                                             "version":  "3.1.6"
+                                                         },
+                                                         {
+                                                             "name":  "kiwisolver",
+                                                             "version":  "1.5.1"
+                                                         },
+                                                         {
+                                                             "name":  "lazy-loader",
+                                                             "version":  "0.6"
+                                                         },
+                                                         {
+                                                             "name":  "markdown-it-py",
+                                                             "version":  "4.3.0"
+                                                         },
+                                                         {
+                                                             "name":  "MarkupSafe",
+                                                             "version":  "3.0.4"
+                                                         },
+                                                         {
+                                                             "name":  "matplotlib",
+                                                             "version":  "3.11.2"
+                                                         },
+                                                         {
+                                                             "name":  "mdurl",
+                                                             "version":  "0.1.2"
+                                                         },
+                                                         {
+                                                             "name":  "mpmath",
+                                                             "version":  "1.3.0"
+                                                         },
+                                                         {
+                                                             "name":  "networkx",
+                                                             "version":  "3.6.1"
+                                                         },
+                                                         {
+                                                             "name":  "ninja",
+                                                             "version":  "1.13.2"
+                                                         },
+                                                         {
+                                                             "name":  "numpy",
+                                                             "version":  "2.4.6"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cublas-cu12",
+                                                             "version":  "12.6.4.1"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cuda-cupti-cu12",
+                                                             "version":  "12.6.80"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cuda-nvrtc-cu12",
+                                                             "version":  "12.6.85"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cuda-runtime-cu12",
+                                                             "version":  "12.6.77"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cudnn-cu12",
+                                                             "version":  "9.10.2.21"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cufft-cu12",
+                                                             "version":  "11.3.0.4"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cufile-cu12",
+                                                             "version":  "1.11.1.6"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-curand-cu12",
+                                                             "version":  "10.3.7.77"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cusolver-cu12",
+                                                             "version":  "11.7.1.2"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cusparse-cu12",
+                                                             "version":  "12.5.4.2"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-cusparselt-cu12",
+                                                             "version":  "0.7.1"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-ml-py",
+                                                             "version":  "13.615.71"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-nccl-cu12",
+                                                             "version":  "2.29.3"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-nvjitlink-cu12",
+                                                             "version":  "12.9.86"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-nvshmem-cu12",
+                                                             "version":  "3.4.5"
+                                                         },
+                                                         {
+                                                             "name":  "nvidia-nvtx-cu12",
+                                                             "version":  "12.6.77"
+                                                         },
+                                                         {
+                                                             "name":  "opencv-python-headless",
+                                                             "version":  "4.13.0.92"
+                                                         },
+                                                         {
+                                                             "name":  "packaging",
+                                                             "version":  "26.4"
+                                                         },
+                                                         {
+                                                             "name":  "pillow",
+                                                             "version":  "13.0.0"
+                                                         },
+                                                         {
+                                                             "name":  "pip",
+                                                             "version":  "24.0"
+                                                         },
+                                                         {
+                                                             "name":  "polars",
+                                                             "version":  "2.2.0"
+                                                         },
+                                                         {
+                                                             "name":  "polars-runtime-32",
+                                                             "version":  "2.2.0"
+                                                         },
+                                                         {
+                                                             "name":  "psutil",
+                                                             "version":  "7.2.2"
+                                                         },
+                                                         {
+                                                             "name":  "psycopg",
+                                                             "version":  "3.3.9"
+                                                         },
+                                                         {
+                                                             "name":  "psycopg-binary",
+                                                             "version":  "3.3.9"
+                                                         },
+                                                         {
+                                                             "name":  "pyclipper",
+                                                             "version":  "1.4.0"
+                                                         },
+                                                         {
+                                                             "name":  "pydantic",
+                                                             "version":  "2.14.4"
+                                                         },
+                                                         {
+                                                             "name":  "pydantic_core",
+                                                             "version":  "2.50.5"
+                                                         },
+                                                         {
+                                                             "name":  "Pygments",
+                                                             "version":  "2.21.0"
+                                                         },
+                                                         {
+                                                             "name":  "pymupdf",
+                                                             "version":  "1.28.0"
+                                                         },
+                                                         {
+                                                             "name":  "pyparsing",
+                                                             "version":  "3.3.3"
+                                                         },
+                                                         {
+                                                             "name":  "python-bidi",
+                                                             "version":  "0.6.12"
+                                                         },
+                                                         {
+                                                             "name":  "python-dateutil",
+                                                             "version":  "4.0.0"
+                                                         },
+                                                         {
+                                                             "name":  "PyYAML",
+                                                             "version":  "6.0.4"
+                                                         },
+                                                         {
+                                                             "name":  "regex",
+                                                             "version":  "2026.11.30"
+                                                         },
+                                                         {
+                                                             "name":  "requests",
+                                                             "version":  "2.34.2"
+                                                         },
+                                                         {
+                                                             "name":  "rich",
+                                                             "version":  "15.0.0"
+                                                         },
+                                                         {
+                                                             "name":  "safetensors",
+                                                             "version":  "0.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "scikit-image",
+                                                             "version":  "0.26.0"
+                                                         },
+                                                         {
+                                                             "name":  "scipy",
+                                                             "version":  "1.17.1"
+                                                         },
+                                                         {
+                                                             "name":  "setuptools",
+                                                             "version":  "79.0.1"
+                                                         },
+                                                         {
+                                                             "name":  "shapely",
+                                                             "version":  "2.2.0"
+                                                         },
+                                                         {
+                                                             "name":  "shellingham",
+                                                             "version":  "1.5.4"
+                                                         },
+                                                         {
+                                                             "name":  "SQLAlchemy",
+                                                             "version":  "2.1.9"
+                                                         },
+                                                         {
+                                                             "name":  "sympy",
+                                                             "version":  "1.14.0"
+                                                         },
+                                                         {
+                                                             "name":  "tifffile",
+                                                             "version":  "2026.3.3"
+                                                         },
+                                                         {
+                                                             "name":  "tokenizers",
+                                                             "version":  "0.22.2"
+                                                         },
+                                                         {
+                                                             "name":  "torch",
+                                                             "version":  "2.14.1+cu126"
+                                                         },
+                                                         {
+                                                             "name":  "torchvision",
+                                                             "version":  "0.29.1+cu126"
+                                                         },
+                                                         {
+                                                             "name":  "tqdm",
+                                                             "version":  "4.70.1"
+                                                         },
+                                                         {
+                                                             "name":  "transformers",
+                                                             "version":  "5.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "triton",
+                                                             "version":  "3.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "typer",
+                                                             "version":  "0.29.3"
+                                                         },
+                                                         {
+                                                             "name":  "typing_extensions",
+                                                             "version":  "4.16.0"
+                                                         },
+                                                         {
+                                                             "name":  "typing-inspection",
+                                                             "version":  "0.4.5"
+                                                         },
+                                                         {
+                                                             "name":  "tzdata",
+                                                             "version":  "2026.6"
+                                                         },
+                                                         {
+                                                             "name":  "ultralytics-opencv-headless",
+                                                             "version":  "8.4.173"
+                                                         },
+                                                         {
+                                                             "name":  "ultralytics-platform",
+                                                             "version":  "0.1.125"
+                                                         },
+                                                         {
+                                                             "name":  "ultralytics-thop",
+                                                             "version":  "2.2.5"
+                                                         },
+                                                         {
+                                                             "name":  "urllib3",
+                                                             "version":  "2.8.0"
+                                                         },
+                                                         {
+                                                             "name":  "wheel",
+                                                             "version":  "0.46.3"
+                                                         }
+                                                     ],
+                                           "Count":  94
+                                       }
+               },
+    "frontend":  {
+                     "dependencies":  {
+                                          "@emotion/react":  "11.14.0",
+                                          "@emotion/styled":  "11.14.1",
+                                          "@mui/material":  "9.6.0",
+                                          "@tanstack/react-query":  "5.108.4",
+                                          "lucide-react":  "1.86.0",
+                                          "react":  "19.3.1",
+                                          "react-dom":  "19.3.1",
+                                          "react-hook-form":  "7.92.0",
+                                          "react-router-dom":  "7.18.7"
+                                      },
+                     "development_dependencies":  {
+                                                      "@playwright/test":  "1.65.2",
+                                                      "@testing-library/react":  "16.3.3",
+                                                      "@testing-library/user-event":  "14.6.14",
+                                                      "@types/react":  "19.3.3",
+                                                      "@types/react-dom":  "19.3.0",
+                                                      "@vitejs/plugin-react":  "6.3.1",
+                                                      "jsdom":  "31.0.1",
+                                                      "openapi-typescript":  "7.13.0",
+                                                      "typescript":  "5.9.3",
+                                                      "vite":  "8.4.1",
+                                                      "vitest":  "5.1.2"
+                                                  },
+                     "lockfile":  "frontend/package-lock.json",
+                     "sha256":  "c774e9d55cd87738f43e7c1edf54a4a750b0a1f3c05a45895805334dc6d7340a"
+                 },
+    "models":  {
+                   "page_classifier":  "hog-gray-pooled-c0.1-v1",
+                   "grouping":  "WaybillGrouper",
+                   "detector":  {
+                                    "imgsz":  1280,
+                                    "primary":  0.15,
+                                    "candidate":  0.01,
+                                    "model":  "waybill-detector-v1",
+                                    "nms_iou":  0.7
+                                },
+                   "htr":  {
+                               "device":  "CUDA",
+                               "precision":  "FP16",
+                               "source":  "Kansallisarkisto/cyrillic-large-handwritten",
+                               "decode":  "greedy",
+                               "method":  "H3",
+                               "model":  "waybill-htr-v1",
+                               "revision":  "e2f188dd4269b51fd3b4f0dfaccd0d2e39fd103f"
+                           },
+                   "crop_padding":  {
+                                        "horizontal":  0.04,
+                                        "vertical":  0.08
+                                    },
+                   "bundle_sha256":  {
+                                         "/srv/waybill/models/field-detection/waybill-detector-v1/best.pt":  "8534dca489e667a1770801c7afb7a36e82de09de3a84bd94145bc9517593f350",
+                                         "/srv/waybill/models/field-detection/waybill-detector-v1/metadata.json":  "e68b3e4f6c79b16ba956432350b51021c56436e042e28a27ddaa52e4cf83026d",
+                                         "/srv/waybill/models/page-classification/hog-gray-pooled-c0.1-v1/metadata.json":  "b3a62ea7b120297256e11f8460ad7317988013b826fc31d8d0bdd1ac86fecd92",
+                                         "/srv/waybill/models/page-classification/hog-gray-pooled-c0.1-v1/page-svm.xml":  "edf1f19b157c41db95c3fcf68d9cac9d7ef081ee8a5d78697cf479909dc60682",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/checksums.json":  "844c4010a2b6efc5aac834b1cb8ea01c3c7d3c6c8f624dae7b413a5c57f568b1",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/config.json":  "423e2ff29340bf603fe1f6ee8bc5edebf66b199005b7c6c10f1965bc715657cf",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/generation_config.json":  "207901d8eee195d5abae05bd622a9b71a3f6730993dee565d50ebc7ca6e11edd",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/metadata.json":  "9fa03dd626c65c3e9c8d9c77d124035ace9ba57d891a732d717299100439e161",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/model.safetensors":  "b90967859aaad80491df4001209adf9a269ca1744a9134c20f3e0182e453da67",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/processor_config.json":  "2579d97d47976cadb63054fe64671008b6979e8f91f9f985eb9e282c29a2ed0b",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/tokenizer.json":  "fc772d6bde5b6d1867ddd610537734dfb389cad414f812b712085c5c1f536ea7",
+                                         "/srv/waybill/models/text-recognition/waybill-htr-v1/tokenizer_config.json":  "896749186a34c26e594a45d03f83b0a1feffd55afa69d258234a4bbaebf08100"
+                                     },
+                   "easyocr_baseline_sha256":  {
+                                                   "craft_mlt_25k.pth":  "4a5efbfb48b4081100544e75e1e2b57f8de3d84f213004b14b85fd4b3748db17",
+                                                   "cyrillic_g2.pth":  "48d0f3b58f28aa64651ab1032cc2d498c4de25135829668e87c14e7a07529f29"
+                                               }
+               },
+    "validation_version":  "validation-v1",
+    "classes":  [
+                    "doc_date",
+                    "vehicle_model",
+                    "vehicle_plate",
+                    "odometer_start",
+                    "odometer_end",
+                    "distance_km",
+                    "departure_time",
+                    "return_time",
+                    "working_hours",
+                    "driver_name"
+                ],
+    "configuration_sha256":  {
+                                 "app/ml/classes.v1.json":  "8c9563283831239a07587977e01ac01053e4386bf7673bbb567411ac93bcdedf",
+                                 "app/ml/validation.v1.yaml":  "f65cabd8f1296649713a8da89753b6fc19927a0dd6998578136b31d1919ca056",
+                                 "app/ml/field_detector.py":  "e9adbffe36ce3e1f3f6f12e08c76b9a5a8a70b49c53a2a2dbf9b4ab3cc5bf844",
+                                 "app/ml/page_model.py":  "3ff9685625f80f3610b290928681f2b94793f98a2085ed3f74031f1cd84fe81a",
+                                 "app/ml/text_recognition.py":  "c09a926bd1479426f5601f466785c5154b44e0e665fab4dff013acbeb73dee73",
+                                 "app/ml/field_cropper.py":  "d2c88dbd07b305810931fc07ab481a66fd87e62612430aedd32c9ad55a0d2435",
+                                 "app/ml/normalization.py":  "c6aa0fe8cb8a7d4d2978262899181670e3952e5090a800a5a860bb1ce4ea51af",
+                                 "app/ml/waybill_grouper.py":  "ecefe2d20e00d2e8051a1bd5f542916288e32c2026ef1ec83c0faf7b2545be89",
+                                 "app/worker/detection.py":  "414b0042f5b2cf80a2ff562c6d0bd9a26212dfce21edbf98aed83f651d36a25f",
+                                 "frontend/package-lock.json":  "c774e9d55cd87738f43e7c1edf54a4a750b0a1f3c05a45895805334dc6d7340a",
+                                 "data/experiments/ocr-baseline/metadata.json":  "e6aa0b7b19b0fc3b1576fbcaeff06781c99d72eab66659d0186dd53f16aaac42",
+                                 "compose.yaml":  "ab0ac71001eef44083ef16ded56890786cc6aa52579c6b107cca4bf164c99c29",
+                                 "frontend/openapi.json":  "4fd4c67cfb8acd7a4309f801bdf267634d56becde11b93e22bffd87366426882",
+                                 "deploy/nginx/nginx.conf":  "3f90e1cd91b0443cf9338e4abdd40857a072c4614e013f8bb21f968d96f2ff9e",
+                                 "data/experiments/final-evaluation/protocol.md":  "84586c8fb9622d77c2724582308479c8ea39b13b1e2a439dcabfae4fbdae8ad0"
+                             },
+    "dataset":  {
+                    "version":  "waybill-v1",
+                    "pdfs":  7,
+                    "pages":  34,
+                    "boxes":  170,
+                    "transcriptions":  155,
+                    "splits":  {
+                                   "train":  {
+                                                 "pages":  30,
+                                                 "pdfs":  5,
+                                                 "boxes":  150,
+                                                 "filled":  138
+                                             },
+                                   "val":  {
+                                               "pages":  2,
+                                               "pdfs":  1,
+                                               "boxes":  10,
+                                               "filled":  7
+                                           },
+                                   "test":  {
+                                                "pages":  2,
+                                                "pdfs":  1,
+                                                "boxes":  10,
+                                                "filled":  10
+                                            }
+                               },
+                    "sha256":  {
+                                   "data/datasets/waybill-v1/manifest.jsonl":  "29981e9566884ed467dfdc0d4bbb5892cc5f4960fc770beafd82294fa4510835",
+                                   "data/datasets/waybill-v1/split_manifest.json":  "53e2b136bfe151d02ac0de0d9ab5f8d057ac150d789e96e1992c65ad12e317e7",
+                                   "data/datasets/waybill-v1/checksums.sha256":  "9f10b9ebef21a7297e8c7ee664a12f18a18eb4f23f9ebb94d7c48f65ad3b8b4f",
+                                   "data/datasets/waybill-v1/data.yaml":  "68966d70a725f11564bcbec3d799bd706ccfbd9df775862d8a2f56df804b9f21"
+                               }
+                },
+    "artifacts":  {
+                      "paths_relative_to":  "repository_root",
+                      "release_lock":  "data/experiments/final-evaluation/release-lock.json",
+                      "release_lock_sha256":  "590a9c667bc383a4e6503c0d6190d00afcd91bfaf6cff0c3295ab7c1ba52cf51",
+                      "metrics":  "data/experiments/final-evaluation/summary.json",
+                      "metrics_sha256":  "7628169f118efd743e91efdc49468708433955df529777d9f2c3095d7f54ca41",
+                      "local_html":  "data/experiments/final-evaluation/index.html",
+                      "report_checksums":  "data/experiments/final-evaluation/report-checksums.sha256",
+                      "evaluation_documentation":  "docs/final-evaluation.md",
+                      "acceptance_documentation":  "docs/acceptance-report.md",
+                      "protocol":  "data/experiments/final-evaluation/protocol.md"
+                  },
+    "known_limitations":  [
+                              "Test: one PDF, two pages, ten filled fields",
+                              "No empty or unknown ground truth on Test",
+                              "No independent page-group labels",
+                              "One trusted local operator",
+                              "Human timing and acceptance are pending",
+                              "A new sealed Test is required for v0.2.0"
+                          ],
+    "verified_tests":  {
+                           "python":  128,
+                           "vitest":  12,
+                           "playwright_e2e":  2,
+                           "smoke":  "passed",
+                           "restored_linked_files":  51,
+                           "basis":  "stage_12"
+                       }
+}

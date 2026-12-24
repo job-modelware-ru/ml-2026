@@ -1,0 +1,22 @@
+<View>
+  <Header value="Разметка значений полей путевого листа"/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+  <Header value="Сторона страницы и проверка"/>
+  <Choices name="page_type" toName="image" choice="single-radio" required="true">
+    <Choice value="front"/><Choice value="back"/><Choice value="unknown"/>
+  </Choices>
+  <Choices name="needs_review" toName="image" choice="multiple">
+    <Choice value="review"/>
+  </Choices>
+  <Header value="Сначала выделите область значения, затем заполните атрибуты области"/>
+  <RectangleLabels name="field" toName="image" choice="single" canRotate="false"/>
+  <Choices name="field_state" toName="image" perRegion="true" choice="single-radio" required="true">
+    <Choice value="filled"/><Choice value="empty"/><Choice value="unreadable"/>
+  </Choices>
+  <Choices name="text_type" toName="image" perRegion="true" choice="single-radio" required="true">
+    <Choice value="handwritten"/><Choice value="printed"/><Choice value="mixed"/>
+    <Choice value="not_applicable"/>
+  </Choices>
+  <TextArea name="transcription" toName="image" perRegion="true" editable="true"
+            rows="2" maxSubmissions="1" placeholder="Только различимый текст значения"/>
+</View>

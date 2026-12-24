@@ -1,0 +1,10 @@
+name: waybill-demo
+
+services:
+  nginx:
+    image: waybill-analyzer-nginx:latest
+
+volumes:
+  models:
+    external: true
+    name: waybill-analyzer_models

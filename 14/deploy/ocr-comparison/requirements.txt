@@ -1,0 +1,9 @@
+paddlepaddle==3.3.1
+paddlex==3.3.13
+opencv-python-headless==4.10.0.84
+numpy==2.2.6
+imagesize==1.4.1
+pyclipper==1.4.0
+pypdfium2==5.5.0
+python-bidi==0.6.7
+shapely==2.1.2

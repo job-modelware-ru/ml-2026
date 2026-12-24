@@ -1,0 +1,240 @@
+name: waybill-analyzer
+
+x-gpu: &gpu
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: 1
+          capabilities: [gpu]
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:${WAYBILL_PORT:-8080}:8080"
+    networks: [edge, backend]
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    image: ${WAYBILL_API_IMAGE:-waybill-analyzer-api:stage13}
+    build:
+      context: .
+      dockerfile: deploy/api/Dockerfile
+    init: true
+    environment:
+      DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-waybill}
+      POSTGRES_USER: ${POSTGRES_USER:-waybill}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      WAYBILL_MAX_PDF_BYTES: ${WAYBILL_MAX_PDF_BYTES:-52428800}
+      WAYBILL_MAX_PDF_PAGES: ${WAYBILL_MAX_PDF_PAGES:-20}
+      WAYBILL_OPERATOR_ID: ${WAYBILL_OPERATOR_ID:-local-operator}
+    secrets: [waybill_operator_token]
+    volumes:
+      - documents:/srv/waybill/documents
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health/ready', timeout=2).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  worker:
+    image: ${WAYBILL_WORKER_IMAGE:-waybill-analyzer-htr:stage10}
+    build:
+      context: .
+      dockerfile: deploy/htr-worker/Dockerfile
+    init: true
+    environment:
+      WAYBILL_MODEL_FILE: ${WAYBILL_MODEL_FILE:-/srv/waybill/models/waybill.pt}
+      WAYBILL_QUEUE_ENABLED: ${WAYBILL_QUEUE_ENABLED:-1}
+      WAYBILL_MAX_PDF_BYTES: ${WAYBILL_MAX_PDF_BYTES:-52428800}
+      WAYBILL_MAX_PDF_PAGES: ${WAYBILL_MAX_PDF_PAGES:-20}
+      DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-waybill}
+      POSTGRES_USER: ${POSTGRES_USER:-waybill}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - documents:/srv/waybill/documents
+      - models:/srv/waybill/models:ro
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy: *gpu
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 150s
+    restart: unless-stopped
+
+  db:
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-waybill}
+      POSTGRES_USER: ${POSTGRES_USER:-waybill}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  trainer:
+    profiles: [training]
+    image: waybill-analyzer-ml:stage2
+    init: true
+    command: ["python", "-m", "app.worker", "diagnose"]
+    environment:
+      WAYBILL_MODEL_FILE: ${WAYBILL_MODEL_FILE:-/srv/waybill/models/waybill.pt}
+    volumes:
+      - type: bind
+        source: ./data/datasets
+        target: /srv/waybill/datasets
+        read_only: true
+        bind:
+          create_host_path: false
+      - models:/srv/waybill/models
+    networks: [backend]
+    deploy: *gpu
+    stop_grace_period: 30s
+
+  dataset-preparer:
+    profiles: [data]
+    image: waybill-analyzer-ml:stage2
+    init: true
+    entrypoint: ["python", "-m", "training.scripts.prepare_dataset"]
+    command: []
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ./data/raw
+        target: /data/raw
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/processed
+        target: /data/processed
+        bind:
+          create_host_path: false
+
+  label-studio:
+    profiles: [annotation]
+    image: heartexlabs/label-studio:1.23.2@sha256:afcc516a22775a39d0d66f4c2ddc95d01be3e3d3862b21fcf4f9de34b4ad4e12
+    env_file:
+      - path: ./.env.annotation
+        required: false
+    environment:
+      LABEL_STUDIO_HOST: http://127.0.0.1:${WAYBILL_ANNOTATION_PORT:-8081}
+      LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK: "true"
+      LABEL_STUDIO_ENABLE_LEGACY_API_TOKEN: "true"
+      LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED: "true"
+      LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT: /waybill-media
+      LABEL_STUDIO_COLLECT_ANALYTICS: "false"
+      LABEL_STUDIO_LATEST_VERSION_CHECK: "false"
+      LABEL_STUDIO_CONVERTER_DOWNLOAD_RESOURCES: "false"
+      LABEL_STUDIO_SSRF_PROTECTION_ENABLED: "true"
+    networks: [annotation-local]
+    volumes:
+      - label-studio:/label-studio/data
+      - type: bind
+        source: ./data/annotations/originals
+        target: /waybill-media/originals
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/annotations/synthetic
+        target: /waybill-media/synthetic
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  annotation-proxy:
+    profiles: [annotation]
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    user: nginx
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    ports:
+      - "127.0.0.1:${WAYBILL_ANNOTATION_PORT:-8081}:8080"
+    networks: [annotation-local, annotation-edge]
+    depends_on:
+      label-studio:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./deploy/annotation/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  annotation-tools:
+    profiles: [annotation-tools]
+    image: waybill-analyzer-api:stage2
+    entrypoint: ["python", "-m", "training.annotation.cli"]
+    command: ["--help"]
+    working_dir: /annotation-tools
+    network_mode: "service:label-studio"
+    env_file:
+      - path: ./.env.annotation
+        required: false
+    volumes:
+      - ./data/processed:/input:ro
+      - ./data/annotations:/work
+      - ./app/ml/classes.v1.json:/schema/classes.v1.json:ro
+      - ./training/annotation:/annotation-tools/training/annotation:ro
+
+secrets:
+  waybill_operator_token:
+    file: ${WAYBILL_OPERATOR_TOKEN_PATH:-./data/private/operator-token}
+
+networks:
+  edge:
+  backend:
+    internal: true
+  annotation-local:
+    internal: true
+  annotation-edge:
+
+volumes:
+  postgres:
+  documents:
+  models:
+  label-studio:
